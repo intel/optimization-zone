@@ -7,8 +7,8 @@ compute dies is a prerequisite for NUMA-aware placement, and the mapping is not 
 cloud provider to the next — even for the same processor generation.
 
 This directory documents the NUMA topology of Granite Rapids instance families per cloud provider:
-how many NUMA nodes each instance size reports, how wide a node is, which sizes stay within a
-single socket, and where a topology is asymmetric.
+how many NUMA nodes each instance size reports, how wide a node is and which sizes stay within a
+single socket.
 
 Actual improvements will vary depending on a given workload's characteristics. It is recommended to
 use a profiling solution such as
