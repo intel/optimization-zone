@@ -298,7 +298,7 @@ Key environment variables:
 
 ## Using the AI Coding Agents Skill
 
-This recipe ships a companion [Agent Skill](./skill/SKILL.md) (`vllm-xeon-cpu`) that lets AI coding agents — GitHub Copilot, Claude Code, and other `AGENTS.md`-aware tools — deploy, tune, validate, and benchmark vLLM on Intel Xeon CPUs on a customer's behalf. The skill is a self-contained, markdown-only payload under [`skill/`](./skill/) that you copy into your own workspace or user profile.
+This recipe ships a companion [Agent Skill](./vllm-xeon-cpu/SKILL.md) (`vllm-xeon-cpu`) that lets AI coding agents — GitHub Copilot, Claude Code, and other `AGENTS.md`-aware tools — deploy, tune, validate, and benchmark vLLM on Intel Xeon CPUs on a customer's behalf. The skill is a self-contained, markdown-only payload under [`vllm-xeon-cpu/`](./vllm-xeon-cpu/) that you copy into your own workspace or user profile.
 
 > **Folder name must match `name`.** When you install the skill, the destination folder **must** be named `vllm-xeon-cpu` (matching the `name:` field in the skill's frontmatter). Otherwise the agent will not discover it.
 
@@ -316,7 +316,7 @@ Install the skill once per workspace or user profile. Pick the install path for 
 mkdir -p .github/skills/vllm-xeon-cpu
 curl -L https://github.com/intel/optimization-zone/archive/refs/heads/main.tar.gz \
   | tar -xz --strip-components=4 -C .github/skills/vllm-xeon-cpu \
-      optimization-zone-main/software/vllm/skill
+      optimization-zone-main/software/vllm/vllm-xeon-cpu
 ```
 
 ### GitHub Copilot — User profile<!-- omit in toc -->
@@ -325,7 +325,7 @@ curl -L https://github.com/intel/optimization-zone/archive/refs/heads/main.tar.g
 mkdir -p ~/.copilot/skills/vllm-xeon-cpu
 curl -L https://github.com/intel/optimization-zone/archive/refs/heads/main.tar.gz \
   | tar -xz --strip-components=4 -C ~/.copilot/skills/vllm-xeon-cpu \
-      optimization-zone-main/software/vllm/skill
+      optimization-zone-main/software/vllm/vllm-xeon-cpu
 ```
 
 ### Claude Code — Repo Workspace<!-- omit in toc -->
@@ -334,7 +334,7 @@ curl -L https://github.com/intel/optimization-zone/archive/refs/heads/main.tar.g
 mkdir -p .claude/skills/vllm-xeon-cpu
 curl -L https://github.com/intel/optimization-zone/archive/refs/heads/main.tar.gz \
   | tar -xz --strip-components=4 -C .claude/skills/vllm-xeon-cpu \
-      optimization-zone-main/software/vllm/skill
+      optimization-zone-main/software/vllm/vllm-xeon-cpu
 ```
 
 After install, invoke from chat with `/vllm-xeon-cpu` or let the agent auto-load the skill when your request matches keywords like "vLLM", "Xeon".
