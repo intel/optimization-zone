@@ -1,0 +1,16 @@
+{
+  "name": "intel-optimization-zone",
+  "owner": {
+    "name": "Intel Corporation"
+  },
+  "metadata": {
+    "description": "Intel Optimization Zone tuning guides for Intel Xeon"
+  },
+  "plugins": [
+    {
+      "name": "optimization-zone",
+      "source": "./",
+      "description": "Routes Xeon tuning tasks to the matching Intel Optimization Zone guide"
+    }
+  ]
+}
