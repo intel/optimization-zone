@@ -18,6 +18,6 @@ This repo is Intel Optimization Zone: Markdown tuning guides for Intel Xeon. The
 4. Cite the guide path. Don't invent gains or risks the guide doesn't state.
 
 ## Editing this repo
-- When you add, move or rename a guide, update its line in `llms.txt` and the README table of contents.
+- When you add, move or rename a guide, update its line in `llms.txt` and the README table of contents. If the guide covers a product or area that `skills/xeon-tuning/SKILL.md` doesn't name in its `description`, add it there too. See "Adding or changing a guide" in CONTRIBUTING.md.
 - The router skill is `skills/xeon-tuning/SKILL.md`, and the plugin config is in `.claude-plugin/`.
 - Commits need a DCO sign-off (`git commit -s`). See CONTRIBUTING.md.

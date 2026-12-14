@@ -1,5 +1,24 @@
 # Contributing
 
+### Adding or changing a guide
+
+AI agents find guides through [`llms.txt`](llms.txt) and the router skill in [`skills/xeon-tuning/SKILL.md`](skills/xeon-tuning/SKILL.md), so keep both up to date. You don't need to change the guide itself or add front matter.
+
+1. **Add or update the guide's line in `llms.txt`**, in the section that matches its folder (Software, Workloads, Tools or Hardware). Use this format on one line:
+
+   ```
+   - [Title](https://github.com/intel/optimization-zone/blob/main/<path>): what it covers. CPU: … · Workload: … · Keywords: … · See also: …
+   ```
+
+   - **CPU**: only what the guide states (e.g. `Xeon 6 (GNR 6980P)`, `4th Gen Xeon or newer`). Write `not stated` if it doesn't say.
+   - **Keywords**: the words someone would actually type, such as product names, common abbreviations (`postgres`, `k8s`), key settings or flags, and cloud instance families. Agents search this line, so a missing keyword means the guide won't be found.
+   - **See also**: related guides in other sections (e.g. `hardware/NUMA`), so agents know where to look without loading them.
+
+   If you move or rename a guide, update its path here as well.
+2. **Update the table of contents in [README.md](README.md).**
+3. **If the guide covers a product or area the router skill doesn't already name**, add that name to the `description` in `skills/xeon-tuning/SKILL.md`. The description decides whether agents use the skill at all. Keep it under 1,536 characters, and put the most important terms first.
+4. **Optional check:** with [Claude Code](https://code.claude.com), run `claude --plugin-dir .` from the repo root and ask a question your guide answers. The skill should trigger, find your guide's line in `llms.txt`, and read your guide.
+
 ### License
 
 Optimization Zone is licensed under the terms in [LICENSE](LICENSE.md). By contributing to the project, you agree to the license and copyright terms therein and release your contribution under these terms.
