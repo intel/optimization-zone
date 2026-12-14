@@ -1,6 +1,6 @@
 ---
 name: xeon-tuning
-description: "Tune, configure or benchmark software, workloads, BIOS/OS settings or performance tools on Intel Xeon (Granite Rapids/Xeon 6, Emerald/Sapphire Rapids, Sierra Forest; AMX, QAT, IAA, SNC/NUMA, Priority Core Turbo). Routes to the matching Intel Optimization Zone guide, e.g. MySQL, PostgreSQL, Cassandra, Kafka, Spark, Gluten, NGINX, Envoy, Kubernetes, vLLM, TensorFlow, NumPy, scikit-learn, XGBoost, Redis vector search, zstd/zlib, VTune, PerfSpect, PCM."
+description: "Tune, configure, profile or benchmark software, workloads, BIOS/OS settings or performance tools on Intel Xeon, including Intel-based cloud instances (AWS m7i/m8i/c7i/r8i, GCP C3/C4, Azure) (Granite Rapids/Xeon 6, Emerald/Sapphire Rapids, Sierra Forest; AMX, QAT, IAA, SNC/NUMA, Priority Core Turbo). Routes to the matching Intel Optimization Zone guide, e.g. MySQL, PostgreSQL, Cassandra, Kafka, Spark, Gluten, NGINX, Envoy, Kubernetes, vLLM, TensorFlow, NumPy, scikit-learn, XGBoost, Redis vector search, zstd/zlib, VTune, PerfSpect, PCM, perf/PMU counter availability on cloud VMs."
 ---
 <!-- TODO(expert): review the trigger wording in `description` above. -->
 
