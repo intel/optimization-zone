@@ -48,6 +48,7 @@ We aim to provide a dynamic resource where users can find the latest optimizatio
   - [R (Rlang / Rstats)](software/R/README.md)
   - [scikit-learn](software/scikit-learn/README.md)
   - [Similarity Search](software/similarity-search/README.md)
+    - [LanceDB](software/similarity-search/lanceDB/README.md)
     - [Redis](software/similarity-search/redis/README.md)
   - [Spark](software/spark/README.md)
   - [TensorFlow](software/tensorflow/)

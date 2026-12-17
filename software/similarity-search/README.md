@@ -79,6 +79,7 @@ The naming convention reflects bits per dimension at each level:
 | Software | Description | Guide |
 |----------|-------------|-------|
 | **Redis** | Redis Query Engine with SVS-VAMANA | [Redis Guide](redis/README.md) |
+| **LanceDB** | Lance/LanceDB IVF_PQ exact partition assignment with AMX-FP16 | [LanceDB Guide](lanceDB/README.md) |
 
 ## References
 
