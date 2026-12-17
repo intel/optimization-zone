@@ -30,10 +30,9 @@ Optimized: 32 vectors x K centroids -> AMX-FP16 GEMM -> exact nearest partition
 
 ### Key Benefits
 
-- **Higher search throughput:** 1.4-2.1x higher QPS at the same recall@10 in the tested 100M-vector workload.
-- **Lower search latency:** 1.4-2.0x lower p50 latency at recall@10 targets from 0.90 to 0.95.
-- **Comparable or faster index construction:** 1.055-1.158x end-to-end build speedup over the default `ef=15` assignment path.
-- **Better partition quality:** Exact assignment reduces the number of partitions that queries must probe to reach the same recall.
+- **Lower search latency:** 1.60x-2.14x lower p50 query latency at equal recall@10 targets from 0.90 to 0.97 in the tested 100M-vector, 10,000-centroid workload.
+- **Practical exact index construction:** Virtually the same end-to-end IVF_PQ build time as the default HNSW approximate assignment path (1,678 s vs. 1,641 s), while avoiding the 2.67x build slowdown (4,488 s) of exact assignment on AVX-512 without AMX.
+- **Higher recall at identical query settings:** Exact assignment consistently achieves higher recall@10 than the default approximate path at the same `nprobes` and `refine_factor` across all 84 tested operating points.
 - **Transparent enablement:** The optimized path is selected automatically when the data, binary, operating system, and processor meet the requirements.
 
 ## Requirements and Configuration
@@ -49,7 +48,7 @@ Optimized: 32 vectors x K centroids -> AMX-FP16 GEMM -> exact nearest partition
 
 ### Supported Hardware
 
-The optimized path requires an Intel Xeon 6 P-core processor with AMX-FP16 support, such as Granite Rapids. It was tested on an Intel Xeon 6986P-C.
+The optimized path requires an Intel Xeon 6 P-core processor with AMX-FP16 support, such as Granite Rapids. It was tested on an Intel Xeon 6983P-C.
 
 Intel Xeon processors from generations 4 and 5 support AMX-BF16 and AMX-INT8, but not AMX-FP16, so Lance keeps the default path on those processors.
 
@@ -87,7 +86,7 @@ Disable the optimized path for index construction with:
 export LANCE_DISABLE_AMX=1
 ```
 
-The variable is read once per process. Build the same dataset once with the default setting and once with `LANCE_DISABLE_AMX=1`, then compare search latency and throughput at equal recall.
+The variable is read once per process. Build the same dataset once with the default setting and once with `LANCE_DISABLE_AMX=1`, then compare search latency at equal recall.
 
 ## How It Works
 
@@ -123,23 +122,19 @@ At query time, Lance compares the query with every centroid to select the neares
 
 ## Performance Tuning
 
-### Choose `nlist` Based on Build and Search Priorities
+### Choose the Centroid Count Based on Build and Search Priorities
 
-Exact assignment performs work proportional to `N x K`, where `N` is the number of vectors and `K` is `nlist`. The default graph path scales approximately with `N x log(K)`. As a result, the build-time advantage of exact assignment becomes smaller as `nlist` increases.
+Exact assignment performs work proportional to `N x K`, where `N` is the number of vectors and `K` is the number of IVF centroids. The default graph path scales approximately with `N x log(K)`. As a result, the build-time cost of exact assignment grows linearly with the centroid count.
 
-The tested values were:
-
-```text
-nlist = 4000, 10000, 15000
-```
+The benchmark below evaluated 10,000 centroids (`centroid for IVFPQ = 10000`).
 
 ### Compare at Equal Recall
 
-Do not compare two indexes using a single identical `nprobes` value. Exact and approximate assignment produce different partition layouts. Instead:
+Do not compare two indexes using only a single `nprobes` value. Exact and approximate assignment produce different partition layouts. Instead:
 
 1. Sweep `nprobes` and `refine_factor` for both indexes.
 2. Select the lowest-latency operating point that reaches the target recall.
-3. Compare latency and throughput at the same recall target.
+3. Compare p50 latency at the same recall target (and compare recall@10 at identical `(nprobes, refine_factor)` pairs).
 
 The benchmark used:
 
@@ -154,72 +149,66 @@ This creates 84 operating points per index.
 
 ### Test Environment
 
-| Item             | Configuration                                |
-| ---------------- | -------------------------------------------- |
-| Machine          | Volcano Engine cloud VM                      |
-| Processor        | Intel Xeon 6986P-C, Granite Rapids           |
-| CPU allocation   | 32 cores / 64 threads                        |
-| Memory           | 247 GB                                       |
-| Storage          | Local SSD                                    |
-| Operating system | Ubuntu 24.04, Linux kernel 6.8               |
-| Dataset          | LAION-100M, 100,000,000 vectors              |
-| Vector shape     | 768-dimensional FP16                         |
-| Index            | IVF_PQ, 192 sub-vectors x 8 bits             |
-| Metric           | Dot product                                  |
-| Build threads    | `LANCE_CPU_THREADS=64`                     |
-| Queries          | 1,000 queries with exact top-10 ground truth |
-| Query load       | 64 concurrent clients                        |
-| Repeats          | Three builds per arm per `nlist`           |
+| Item             | Configuration                                                                       |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| Machine          | Tencent Cloud S9e cloud instance                                                    |
+| Processor        | Intel Xeon 6983P-C, Granite Rapids (1 NUMA node)                                    |
+| CPU allocation   | 64 vCPUs (threads)                                                                  |
+| Memory           | 256 GB (4 GB/vCPU)                                                                  |
+| Storage          | 300 GB direct-attached NVMe SSD                                                     |
+| Operating system | Ubuntu 26.04 LTS, Linux kernel `7.0.0-14-generic`                                   |
+| Toolchain        | `rustc 1.97.0`, `gcc 15.2.0`, `lance-index` (PR #8540)                              |
+| Dataset          | LAION-100M, 100,000,000 vectors                                                     |
+| Vector shape     | 768-dimensional FP16                                                                |
+| Index            | IVF_PQ, 10,000 centroids, 192 sub-vectors x 8 bits                                  |
+| Metric           | Dot product                                                                         |
+| Queries          | 1,000 queries with exact top-10 ground truth                                        |
+| Query load       | 64 concurrent clients, 84 `(nprobes, refine_factor)` operating points per arm       |
+| Configurations   | `exact.amx_on` (AMX-FP16 exact), `approx.avx512` (default HNSW approx), `exact.avx512` (AVX-512 exact) |
 
 ### Index Build Time
 
-Three-run mean, in seconds:
+Build and shuffle stage durations at 10,000 centroids, in seconds:
 
-| `nlist` | Exact + AMX | Default (`ef=15`) | Speedup |
-| --------: | ----------: | ------------------: | ------: |
-|     4,000 |       1,186 |               1,373 |  1.158x |
-|    10,000 |       1,640 |               1,759 |  1.072x |
-|    15,000 |       2,042 |               2,155 |  1.055x |
+| Stage            | `exact.amx_on` | `approx.avx512` (Default) | `exact.avx512` | `exact.avx512` vs. `exact.amx_on` |
+| ---------------- | -------------: | ------------------------: | -------------: | --------------------------------: |
+| Build total time |        1,678 s |           1,641 s (0.98x) |        4,488 s |                      2.67x slower |
+| Shuffle stage    |          942 s |             905 s (0.96x) |        3,663 s |                      3.89x slower |
 
-The main difference appears in the shuffle stage, where partition assignment runs:
-
-| `nlist` | Exact + AMX |   Default |
-| --------: | ----------: | --------: |
-|     4,000 |     858.0 s | 1,042.1 s |
-|    10,000 |     919.0 s | 1,070.2 s |
-|    15,000 |   1,000.8 s | 1,110.0 s |
+With AMX-FP16 enabled, exact assignment achieves virtually the same end-to-end build time as the default HNSW approximate assignment path (1,678 s vs. 1,641 s). Without AMX, exact assignment on AVX-512 increases shuffle time by 3.89x (3,663 s vs. 942 s) and end-to-end build time by 2.67x (4,488 s vs. 1,678 s). This is why Lance retains approximate assignment on processors without AMX-FP16.
 
 ### Search at Equal Recall@10
 
-Three-run means with 64 concurrent clients:
+Best p50 query latency across the 84-point `(nprobes, refine_factor)` grid with 64 concurrent clients:
 
-| Recall target | Metric             | `nlist=4000` | `nlist=10000` | `nlist=15000` |
-| ------------: | ------------------ | -------------: | --------------: | --------------: |
-|          0.90 | p50, exact + AMX   |         134 ms |           98 ms |           92 ms |
-|          0.90 | p50, default       |         182 ms |          158 ms |          140 ms |
-|          0.90 | QPS, exact/default |      431 / 317 |       611 / 354 |       612 / 408 |
-|          0.90 | p99, exact/default |   342 / 449 ms |    223 / 462 ms |    278 / 376 ms |
-|          0.95 | p50, exact + AMX   |         322 ms |          234 ms |          227 ms |
-|          0.95 | p50, default       |         547 ms |          474 ms |         392 ms* |
-|          0.95 | QPS, exact/default |      188 / 114 |       259 / 126 |      259 / 156* |
-|          0.96 | p50, exact + AMX   |         570 ms |          355 ms |          370 ms |
-|          0.96 | p50, default       |         820 ms |     Not reached |     Not reached |
+| Recall@10 target | `exact.amx_on` p50 | `approx.avx512` (Default) p50 | `exact.avx512` p50 | Speedup (`exact.amx_on` vs. Default) |
+| ---------------: | -----------------: | ----------------------------: | -----------------: | -----------------------------------: |
+|             0.90 |              91 ms |                        146 ms |              96 ms |                                1.60x |
+|             0.95 |             168 ms |                        313 ms |             180 ms |                                1.86x |
+|             0.97 |             291 ms |                        622 ms |             309 ms |                                2.14x |
 
-\* The default path reached 0.95 recall for `nlist=15000` in only two of three runs.
+Both exact-assignment configurations (`exact.amx_on` and `exact.avx512`) achieve similar p50 search latency (within 5-7%), confirming that the 1.60x-2.14x search latency reduction comes primarily from higher partition quality rather than query-time AMX acceleration.
 
-“Not reached” means that no point in the tested grid, up to `nprobes=100` and `refine_factor=50`, met the target. Exact + AMX reached 0.96 in all three runs for every tested `nlist`.
+### Recall@10 at Identical Operating Points
 
-### Why AMX Is Required
+Comparing recall@10 at the same `(nprobes, refine_factor)` settings (no recall threshold applied) shows that `exact.amx_on` consistently returns more true nearest neighbors than the default approximate path across the grid:
 
-A separate test compared exact assignment using AMX-FP16 with exact assignment using AVX-512 FP16 at `nlist=10000`.
+| `nprobes` | `exact.amx_on` (`refine=10`) | `approx.avx512` (`refine=10`) | `exact.amx_on` (`refine=50`) | `approx.avx512` (`refine=50`) |
+| --------: | ---------------------------: | ----------------------------: | ---------------------------: | ----------------------------: |
+|         5 |                       0.8365 |                        0.7857 |                       0.8565 |                        0.8066 |
+|         8 |                       0.8776 |                        0.8324 |                       0.8994 |                        0.8556 |
+|        12 |                       0.9019 |                        0.8615 |                       0.9242 |                        0.8858 |
+|        16 |                       0.9173 |                        0.8805 |                       0.9401 |                        0.9052 |
+|        20 |                       0.9263 |                        0.8926 |                       0.9491 |                        0.9176 |
+|        25 |                       0.9334 |                        0.9048 |                       0.9562 |                        0.9299 |
+|        32 |                       0.9405 |                        0.9152 |                       0.9636 |                        0.9405 |
+|        40 |                       0.9456 |                        0.9247 |                       0.9689 |                        0.9503 |
+|        50 |                       0.9492 |                        0.9316 |                       0.9729 |                        0.9575 |
+|        65 |                       0.9537 |                        0.9373 |                       0.9775 |                        0.9635 |
+|        80 |                       0.9557 |                        0.9422 |                       0.9796 |                        0.9685 |
+|       100 |                       0.9573 |                        0.9458 |                       0.9814 |                        0.9721 |
 
-| Scope                       | Exact + AMX | Exact + AVX-512 | AMX speedup |
-| --------------------------- | ----------: | --------------: | ----------: |
-| Assignment calculation      |           - |               - |  15.8-19.9x |
-| Shuffle stage, two-run mean |    867.65 s |      2,563.05 s |       2.95x |
-| End-to-end index build      |   1,552.9 s |       3,292.4 s |       2.12x |
-
-Without AMX, exact assignment would roughly double end-to-end build time. This is why Lance retains approximate assignment on processors without AMX-FP16.
+Note: k-means initialization in Lance is unseeded, so repeated builds produce independent partition layouts; small recall differences (under ~0.003) fall within build-to-build variance.
 
 ## Verification and Reproduction
 
@@ -256,7 +245,7 @@ Default path: route=hnsw
 2. Build the optimized index with the default environment.
 3. Build the baseline index with `LANCE_DISABLE_AMX=1`.
 4. Run the same `nprobes x refine_factor` grid against both indexes.
-5. Compare p50, p99, and QPS at equal recall.
+5. Compare p50 latency at equal recall, and compare recall@10 at identical `(nprobes, refine_factor)` settings.
 
 Do not use `LANCE_USE_HNSW_SPEEDUP_INDEXING=enabled` to emulate the default path.
 
@@ -272,11 +261,11 @@ No. It applies to IVF training and assignment for FP16 vectors using dot-product
 
 ### Why can exact assignment improve query performance?
 
-A vector stored in its true nearest partition is more likely to be found with fewer partition probes. This can reduce data scanning and improve latency and QPS at the same recall.
+A vector stored in its true nearest partition is more likely to be found with fewer partition probes. This reduces data scanning and lowers query latency at the same recall.
 
 ### Why not use exact assignment on AVX-512 processors?
 
-In the measured `nlist=10000` test, the AMX assignment kernel was 15.8-19.9x faster than the AVX-512 FP16 kernel, and the AVX-512 exact path increased end-to-end build time by about 2.12x relative to AMX.
+In the measured 10,000-centroid test, exact assignment on AVX-512 increased shuffle time by 3.89x (3,663 s vs. 942 s) and end-to-end build time by 2.67x (4,488 s vs. 1,678 s) relative to AMX-FP16.
 
 ### Does the AMX query kernel explain the search speedup?
 
