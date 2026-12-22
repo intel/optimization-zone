@@ -1,4 +1,4 @@
-# ClickHouse DEFLATE_QPL with Intel® IAA
+# ClickHouse DEFLATE_QPL with Intel® In-Memory Analytics Accelerator (Intel® IAA)
 
 ## Contents
 
@@ -19,7 +19,7 @@
 
 This guide describes a six-instance Star Schema Benchmark (SSB) comparison of ClickHouse `DEFLATE_QPL` on an Intel Xeon 6980P (GNR) system. It records software-only and IAA-enabled results using the same patched binary, dataset, query set, and runtime settings.
 
-The software-only run hides DSA devices only in a private mount namespace. The IAA run uses enabled IAA user work queues. Results are from one run per mode and are a reproducibility reference, not a production guarantee.
+The software-only run hides devices for the Intel® Data Streaming Accelerator (Intel(R) DSA) only in a private mount namespace. The IAA run uses enabled IAA user work queues. Results are from one run per mode and are a reproducibility reference, not a production guarantee.
 
 - `[CLICKHOUSE_EXE]` is the full path to the QPL-enabled ClickHouse executable.
 - `$BENCH_DIR` is the benchmark directory. In the measured GNR environment it was `/mnt/nvme2/clickhouse_ssb`.
@@ -50,7 +50,7 @@ The recorded test environment was:
 - **CPU topology**: 128 cores per socket, two hardware threads per core, six NUMA nodes visible to Linux.
 - **ClickHouse source**: `v25.8.33.6-lts`, commit `65eaf18b4a939f3e02aad50b7fbb2711b09495a0`.
 - **Runtime version string**: `25.8.33.1`. The source tag is `25.8.33.6-lts`; the binary's runtime string comes from the tag's version metadata.
-- **QPL**: 1.6.0.
+- **QPL**: Intel® Query Processing Library (Intel® QPL) 1.6.0.
 - **Benchmark topology**: six server instances, `max_threads=40` each; all instances used `compile_expressions=true`.
 - **Dataset per instance**: 119,994,608 rows in `lineorder_flat`, seven active parts at measurement time.
 
@@ -238,6 +238,6 @@ The reported query success verifies that this workload completed. It is not a by
 ## References
 
 - [ClickHouse SSB example dataset](https://clickhouse.com/docs/getting-started/example-datasets/star-schema/)
-- [Intel Query Processing Library (QPL)](https://intel.github.io/qpl/documentation/get_started_docs/installation.html)
+- [Intel® Query Processing Library (Intel® QPL) v1.6.0](https://github.com/intel/qpl/releases#release-v1.6.0)
 - [Intel IDXD configuration tools](https://github.com/intel/idxd-config)
 - [SSB data generator](https://github.com/vadimtk/ssb-dbgen)
