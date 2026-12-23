@@ -1,0 +1,8 @@
+{
+  "name": "optimization-zone",
+  "description": "Intel Optimization Zone: routes Xeon tuning tasks to the matching Intel software, workload, tool or hardware guide",
+  "author": { "name": "Intel Corporation" },
+  "homepage": "https://intel.github.io/optimization-zone/",
+  "repository": "https://github.com/intel/optimization-zone",
+  "license": "CC-BY-4.0 AND MIT"
+}

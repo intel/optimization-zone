@@ -6,6 +6,17 @@
 
 This repository contains a collection of Intel tuning guides and Intel optimization recipes specifically designed for Software, Workloads, Performance Analysis, Monitoring Tools, and Hardware optimal configurations. Our comprehensive resources include detailed configuration recommendations, performance tuning techniques, and best practices to help you unlock the full potential of your Intel Architecture.
 
+### 🤖 Using these guides with AI agents
+
+Install the router skill as a Claude Code plugin. It finds the matching guide for your task and loads only that guide:
+
+```
+/plugin marketplace add intel/optimization-zone
+/plugin install optimization-zone@intel-optimization-zone
+```
+
+Other agents can use the skill in [`skills/xeon-tuning/`](skills/xeon-tuning/SKILL.md) or the index in [`llms.txt`](llms.txt). Guidance for agents working in this repo is in [`AGENTS.md`](AGENTS.md).
+
 ## What You'll Find Here
 
 ### 💻 Software Tuning Guides
